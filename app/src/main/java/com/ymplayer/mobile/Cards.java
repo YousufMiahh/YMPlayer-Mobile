@@ -45,6 +45,12 @@ public final class Cards {
      */
     public static LinearLayout card(Context c, Shape shape, String image, String title, String subtitle, float progress, int rank,
                                     int fitW, boolean named) {
+        return card(c, shape, image, title, subtitle, progress, rank, fitW, named, null);
+    }
+
+    /** @param what the channel, film or series, so a picture can be found if the provider's won't load */
+    public static LinearLayout card(Context c, Shape shape, String image, String title, String subtitle, float progress, int rank,
+                                    int fitW, boolean named, Item what) {
         int w, h;
         switch (shape) {
             case POSTER: w = Ui.dp(c, 112); h = Ui.dp(c, 168); break;
@@ -87,7 +93,7 @@ public final class Cards {
         }
         Ui.rippleOver(art, 8);
         art.setClickable(false);
-        ImageLoader.load(img, image, shape == Shape.CHANNEL || shape == Shape.LANDSCAPE ? 440 : 240,
+        ImageLoader.load(img, image, what, shape == Shape.CHANNEL || shape == Shape.LANDSCAPE ? 440 : 240,
                 shape == Shape.CHANNEL || shape == Shape.LANDSCAPE ? 248 : 360, ph);
 
         if (shape == Shape.RANKED) {
@@ -210,7 +216,7 @@ public final class Cards {
             String name = it.name;
             if (Item.EPISODE.equals(it.type) && it.num != null) name = "E" + it.num + " · " + it.name;
             // Every card gets its name underneath: not all artwork has the title on it
-            LinearLayout card = card(c, shape, img, name, sub, progress, it.rank > 0 ? it.rank : rank, 0, true);
+            LinearLayout card = card(c, shape, img, name, sub, progress, it.rank > 0 ? it.rank : rank, 0, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = Ui.dp(c, shape == Shape.RANKED ? 4 : 8);
@@ -258,7 +264,7 @@ public final class Cards {
             }
             final Item it = items.get(i);
             String name = Item.EPISODE.equals(it.type) && it.num != null ? "E" + it.num + " · " + it.name : it.name;
-            LinearLayout card = card(c, shape, it.icon, name, null, 0, 0, cardW, true);
+            LinearLayout card = card(c, shape, it.icon, name, null, 0, 0, cardW, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i % cols != cols - 1) lp.rightMargin = gap;

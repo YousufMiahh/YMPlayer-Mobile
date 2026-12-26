@@ -681,7 +681,7 @@ class BrowsePage extends Page {
         h.sub.setText(it.num != null && !it.num.isEmpty() ? "Channel " + it.num : "");
         h.sub.setVisibility(h.sub.getText().length() == 0 ? View.GONE : View.VISIBLE);
         h.initials.setText(it.icon == null || it.icon.isEmpty() ? Cards.initials(it.name) : "");
-        ImageLoader.load(h.logo, it.icon, 200, 120);
+        ImageLoader.load(h.logo, it.icon, it, 200, 120, h.initials);
         paintHeart(h);
         return v;
     }
@@ -738,7 +738,7 @@ class BrowsePage extends Page {
         h.title.setText(prefs.isWatched(it) ? "✓  " + it.name : it.name); // ✓ = already watched
         h.placeholder.setText(it.name); // shows until (or if) the poster loads
         h.heart.setVisibility(prefs.isFav(it) ? View.VISIBLE : View.GONE);
-        ImageLoader.load(h.img, it.icon, 240, 360);
+        ImageLoader.load(h.img, it.icon, it, 240, 360);
         return v;
     }
 

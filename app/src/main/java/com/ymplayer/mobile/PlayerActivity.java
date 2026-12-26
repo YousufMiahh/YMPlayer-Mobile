@@ -1019,7 +1019,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
             name.setTypeface(playing ? Ui.bold() : Ui.medium());
             r.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF),
                     playing ? new android.graphics.drawable.ColorDrawable(0x26FFFFFF) : null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
-            ImageLoader.load(logo, it.icon, 160, 96);
+            ImageLoader.load(logo, it.icon, it, 160, 96);
             return v;
         }
     }
@@ -1705,7 +1705,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         liveTime.setText("");
         liveNext.setText("");
         liveBar.setVisibility(View.INVISIBLE);
-        ImageLoader.load(liveLogo, it.icon, 200, 120);
+        ImageLoader.load(liveLogo, it.icon, it, 200, 120);
         Async.run(new Async.Work<List<XtreamApi.Programme>>() {
             public List<XtreamApi.Programme> run() { return api.epg(it.id); }
         }, new Async.Done<List<XtreamApi.Programme>>() {

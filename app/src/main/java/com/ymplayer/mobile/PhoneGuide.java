@@ -237,7 +237,7 @@ public class PhoneGuide extends View {
                 src.set(0, 0, logo.getWidth(), logo.getHeight());
                 c.drawBitmap(logo, src, r, null);
             } else {
-                if (ch.icon != null) ImageLoader.prefetch(ch.icon, 160, 96, new Runnable() { public void run() { invalidate(); } });
+                if (ch.icon != null) ImageLoader.prefetch(getContext(), ch.icon, ch, 160, 96, new Runnable() { public void run() { invalidate(); } });
                 text.setColor(Ui.TEXT2);
                 String n = Cards.initials(ch.name);
                 c.drawText(n, (chanW - text.measureText(n)) / 2, y + rowH / 2f + text.getTextSize() / 3, text);
