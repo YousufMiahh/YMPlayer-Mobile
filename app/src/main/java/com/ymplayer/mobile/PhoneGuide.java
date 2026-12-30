@@ -246,8 +246,9 @@ public class PhoneGuide extends View {
         c.restore();
 
         // header: "Now" corner + half-hour marks
-        fill.setColor(Ui.DARK ? 0xF20B0B12 : 0xF5F2F2F7);
-        c.drawRect(0, 0, w, headerH, fill);
+        fill.setColor(Ui.SURFACE_LO); // the rows stop at its edge, so the glow shows through
+        r.set(0, 0, w, headerH - gap);
+        c.drawRoundRect(r, rad, rad, fill);
         small.setColor(scrollX > 1 ? Ui.ACCENT : Ui.TEXT2);
         c.drawText(scrollX > 1 ? "◀ Now" : hm.format(new Date(now * 1000L)), Ui.dp(ctx, 10), headerH * 0.66f, small);
         c.save();
@@ -265,7 +266,7 @@ public class PhoneGuide extends View {
         float nx = chanW + (now - base) * ps - scrollX;
         if (nx >= chanW && nx <= w) {
             line.setColor(Ui.ACCENT);
-            c.drawLine(nx, headerH * 0.75f, nx, h, line);
+            c.drawLine(nx, headerH * 0.75f, nx, Math.min(h, headerH + channels.size() * rowH - scrollY), line); // as far as there are channels
         }
         removeCallbacks(tick);
         postDelayed(tick, 30_000);

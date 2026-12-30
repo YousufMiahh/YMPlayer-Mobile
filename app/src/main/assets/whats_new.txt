@@ -1,7 +1,7 @@
-- Film & Series Previews can now play with sound: Settings → Film & Series Previews → On with sound.
-- Missing pictures fixed: when your provider's picture server is down, posters now come from TMDB and channel logos from an open logo collection, instead of staying blank.
-- Sync with your other devices: favourites, Continue Watching, watched, your queue, recently watched channels, favourite, hidden and renamed categories, picture shape, subtitle style and languages and your Home rows now follow you between your phone, Fire TV, Mac and Samsung TV when they use the same login, usually within seconds. It's encrypted on the phone, so the sync server can't see your login or what you watch. Settings → Sync to turn it off or sync now.
-- Film and series pages show the title's logo, like Netflix. Scroll down and it shrinks into a bar along the top that stays there.
-- Recent Channels: take a channel off the list one at a time (press and hold it, on Home or in Live TV → Recent Channels). It comes off your other devices too.
-- A new launch intro: "YOUSUF MIAH" folds away into its Y and M, which land in the logo.
-- Continue Watching: stop an episode in its last 3 minutes (the credits) and it counts as watched, with the next episode waiting in Continue Watching, even across seasons.
+- A new look throughout: glass panels and buttons over the colours of what you're on, and a bar along the bottom that floats over the page.
+- New Episode: a red badge on your series when one arrives, on Home, in Series, in Search and on the episode itself. If you were caught up, it goes into Continue Watching ready to play.
+- Search is much quicker: results come up as you type, and the pictures with them.
+- Settings: grouped, with switches for things that are on or off, and a line on what each one does.
+- The next-episode card shows its picture, its name and the countdown.
+- Press and hold something: the menu shows its picture and how much is left.
+- More films and series get their pictures and logos, even when your provider puts tags in front of the name.
