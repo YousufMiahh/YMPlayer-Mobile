@@ -19,7 +19,7 @@ jobs:
         with: { gradle-version: '8.11.1' }
       - name: Check for code too new for old phones, and build
         env: { KEYSTORE_PASSWORD: unused }
-        run: gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
+        run: GITHUB_RUN_NUMBER=99999 gradle lintDebug assembleDebug --no-daemon 2>&1 | tail -40
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - name: Pretend provider
