@@ -105,7 +105,7 @@ class BrowsePage extends Page {
             ListView l = new ListView(a);
             l.setDivider(null);
             l.setSelector(new android.graphics.drawable.ColorDrawable(0));
-            l.setPadding(0, 0, 0, Ui.dp(a, 12));
+            l.setPadding(0, 0, 0, Ui.dp(a, NAV_ROOM));
             l.setClipToPadding(false);
             content = l;
         } else {
@@ -115,7 +115,7 @@ class BrowsePage extends Page {
             g.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
             g.setHorizontalSpacing(Ui.dp(a, 8));
             g.setVerticalSpacing(Ui.dp(a, 14));
-            g.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 16));
+            g.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, NAV_ROOM));
             g.setClipToPadding(false);
             g.setSelector(new android.graphics.drawable.ColorDrawable(0));
             content = g;
@@ -166,6 +166,7 @@ class BrowsePage extends Page {
             });
             FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             glp.leftMargin = glp.rightMargin = Ui.dp(a, 8);
+            glp.bottomMargin = Ui.dp(a, NAV_ROOM - 12);
             box.addView(guideView, glp);
         }
 
@@ -366,9 +367,7 @@ class BrowsePage extends Page {
         p.setGravity(Gravity.CENTER_VERTICAL);
         int px = Ui.dp(a, 12), py = Ui.dp(a, 8);
         p.setPadding(px, py, px + Ui.dp(a, 2), py);
-        android.graphics.drawable.GradientDrawable g = Ui.rounded(a, 0, 0, 18);
-        g.setStroke(Ui.dp(a, 1), Ui.DARK ? 0x66EBEBF5 : 0x553C3C43);
-        Ui.ripple(p, g, 18);
+        Ui.ripple(p, Ui.glass(a, 18), 18);
         p.addView(new Icon(a, k, Ui.TEXT), new LinearLayout.LayoutParams(Ui.dp(a, 15), Ui.dp(a, 15)));
         TextView t = Ui.oneLine(Ui.medium(a, label, 14, Ui.TEXT));
         t.setTypeface(Ui.semibold());
@@ -410,7 +409,7 @@ class BrowsePage extends Page {
             public void onTextChanged(CharSequence x, int b, int c, int d) {}
             public void afterTextChanged(android.text.Editable e) {
                 Async.MAIN.removeCallbacks(run);
-                Async.MAIN.postDelayed(run, 250);
+                Async.MAIN.postDelayed(run, 120);
             }
         });
         searchBox.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -632,7 +631,7 @@ class BrowsePage extends Page {
             r.setClickable(false);
             h = new RowHolder();
             FrameLayout box = new FrameLayout(a);
-            box.setBackground(Ui.rounded(a, Ui.SURFACE, 0, 8));
+            box.setBackground(Ui.glass(a, 12));
             box.setClipToOutline(true);
             h.logo = new ImageView(a);
             h.logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -695,7 +694,7 @@ class BrowsePage extends Page {
     private static class PosterHolder {
         ImageView img;
         TextView placeholder, title;
-        View heart;
+        View heart, fresh;
     }
 
     private View posterCell(int i, View v) {
@@ -705,7 +704,7 @@ class BrowsePage extends Page {
             cell.setOrientation(LinearLayout.VERTICAL);
             h = new PosterHolder();
             FrameLayout art = new AspectFrame(a, 1.5f);
-            art.setBackground(Ui.rounded(a, Ui.SURFACE, 0, 8));
+            art.setBackground(Ui.glass(a, 12));
             art.setClipToOutline(true);
             h.placeholder = Ui.lines(Ui.title(a, "", 14), 4);
             h.placeholder.setTextColor(Ui.TEXT3);
@@ -722,7 +721,11 @@ class BrowsePage extends Page {
             hl.topMargin = hl.rightMargin = Ui.dp(a, 6);
             art.addView(heart, hl);
             h.heart = heart;
-            Ui.rippleOver(art, 8);
+            h.fresh = Cards.newBadge(a, 9.5f);
+            FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            nl.bottomMargin = Ui.dp(a, 7);
+            art.addView(h.fresh, nl);
+            Ui.rippleOver(art, 12);
             art.setClickable(false);
             art.setDuplicateParentStateEnabled(true);
             cell.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -738,6 +741,7 @@ class BrowsePage extends Page {
         h.title.setText(prefs.isWatched(it) ? "✓  " + it.name : it.name); // ✓ = already watched
         h.placeholder.setText(it.name); // shows until (or if) the poster loads
         h.heart.setVisibility(prefs.isFav(it) ? View.VISIBLE : View.GONE);
+        h.fresh.setVisibility(NewEpisodes.has(prefs, it) ? View.VISIBLE : View.GONE);
         ImageLoader.load(h.img, it.icon, it, 240, 360);
         return v;
     }

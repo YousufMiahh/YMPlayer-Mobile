@@ -50,12 +50,18 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         pages = new FrameLayout(this);
-        int navH = Ui.dp(this, 62);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        plp.bottomMargin = navH;
-        root.addView(pages, plp);
+        root.addView(pages, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // The bar floats over the page: what's under it fades away
+        View fade = new View(this);
+        int bg = Ui.BG & 0xFFFFFF;
+        fade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xE6000000 | bg, 0x99000000 | bg, bg}));
+        root.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 96), Gravity.BOTTOM));
         navBar = buildNav();
-        root.addView(navBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, navH, Gravity.BOTTOM));
+        int side = Ui.dp(this, 10), wide = Math.min(getResources().getDisplayMetrics().widthPixels - side * 2, Ui.dp(this, 520));
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(wide, Ui.dp(this, 62), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        nlp.bottomMargin = Ui.dp(this, 10);
+        root.addView(navBar, nlp);
         setContentView(root);
 
         page[HOME] = new HomePage(this);
@@ -113,16 +119,16 @@ public class MainActivity extends Activity {
 
     private View buildNav() {
         FrameLayout bar = new FrameLayout(this);
-        bar.setBackgroundColor(Ui.DARK ? 0xF20B0B10 : 0xF5F7F7FA);
-        View line = new View(this);
-        line.setBackgroundColor(Ui.DARK ? 0x1FFFFFFF : 0x1F000000);
-        bar.addView(line, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(this, 0.5f)), Gravity.TOP));
+        bar.setBackground(Ui.sheet(this, 31));
+        bar.setClickable(true); // a tap between two tabs doesn't fall through to the card underneath
+        int in = Ui.dp(this, 5);
+        bar.setPadding(in, 0, in, 0);
 
         navPill = new View(this);
-        navPill.setBackground(Ui.rounded(this, Ui.SURFACE_HI, 0, 14));
+        navPill.setBackground(Ui.tile(this, 25));
         navPill.setAlpha(0f);
-        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 30), Gravity.TOP | Gravity.START);
-        pl.topMargin = Ui.dp(this, 7);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 52), Gravity.TOP | Gravity.START);
+        pl.topMargin = Ui.dp(this, 5);
         bar.addView(navPill, pl);
 
         nav = new LinearLayout(this);
@@ -133,14 +139,14 @@ public class MainActivity extends Activity {
             LinearLayout t = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL);
             t.setGravity(Gravity.CENTER_HORIZONTAL);
-            t.setPadding(0, Ui.dp(this, 10), 0, 0);
+            t.setPadding(0, Ui.dp(this, 11), 0, 0);
             navIcons[i] = new Icon(this, ICONS[i], Ui.TEXT2);
             t.addView(navIcons[i], new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
             // Full-width and centred (a single-line TextView left at its natural width drifted off centre)
-            navLabels[i] = Ui.medium(this, LABELS[i], 10.5f, Ui.TEXT2);
+            navLabels[i] = Ui.medium(this, LABELS[i], 10f, Ui.TEXT2);
             navLabels[i].setMaxLines(1);
             navLabels[i].setGravity(Gravity.CENTER_HORIZONTAL);
-            navLabels[i].setPadding(0, Ui.dp(this, 7), 0, 0);
+            navLabels[i].setPadding(0, Ui.dp(this, 5), 0, 0);
             t.addView(navLabels[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             t.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { select(idx, true); }
@@ -197,7 +203,10 @@ public class MainActivity extends Activity {
             public void run() {
                 View tab = nav.getChildAt(idx);
                 if (tab == null || tab.getWidth() == 0) return;
-                final float target = tab.getLeft() + (tab.getWidth() - navPill.getWidth()) / 2f;
+                ViewGroup.LayoutParams plp = navPill.getLayoutParams();
+                final int pw = Math.min(tab.getWidth(), Ui.dp(MainActivity.this, 64));
+                if (plp.width != pw) { plp.width = pw; navPill.setLayoutParams(plp); }
+                final float target = tab.getLeft() + (tab.getWidth() - pw) / 2f;
                 if (pillAnim != null) pillAnim.cancel();
                 navPill.animate().alpha(1f).setDuration(190).start();
                 if (!animate || navPill.getAlpha() == 0f) {

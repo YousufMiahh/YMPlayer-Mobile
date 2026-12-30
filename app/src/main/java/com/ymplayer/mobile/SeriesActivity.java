@@ -51,7 +51,7 @@ public class SeriesActivity extends Activity {
 
         Ui.edgeToEdge(this);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        Ambient.install(this, Ambient.SERIES, true);
         scroll = new android.widget.ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout page = new LinearLayout(this);
@@ -130,6 +130,7 @@ public class SeriesActivity extends Activity {
     private void loadBackdrop(String url) {
         if (url == null) return;
         ImageLoader.load(backdrop, url, 1280, 720);
+        Ambient.tint(this, url);
         backdrop.animate().alpha(1f).setDuration(500).start();
     }
 
@@ -547,7 +548,7 @@ public class SeriesActivity extends Activity {
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
             FrameLayout thumb = new FrameLayout(this);
-            thumb.setBackground(Ui.rounded(this, Ui.SURFACE, 0, 6));
+            thumb.setBackground(Ui.glass(this, 10));
             thumb.setClipToOutline(true);
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -568,6 +569,11 @@ public class SeriesActivity extends Activity {
             texts.setPadding(Ui.dp(this, 12), 0, 0, 0);
             TextView t = Ui.lines(Ui.medium(this, ep.num + ". " + ep.name, 14, Ui.TEXT), 2);
             texts.addView(t);
+            if (NewEpisodes.is(prefs, ep)) {
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bl.topMargin = Ui.dp(this, 5);
+                texts.addView(Cards.newBadge(this, 10), bl);
+            }
             if (sub != null && !sub.isEmpty()) {
                 TextView d = Ui.text(this, sub, 12, Ui.TEXT2);
                 d.setPadding(0, Ui.dp(this, 4), 0, 0);

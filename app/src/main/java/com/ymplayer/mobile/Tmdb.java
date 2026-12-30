@@ -61,7 +61,9 @@ final class Tmdb {
     static String[] cleanName(String raw) {
         String n = raw == null ? "" : raw.trim();
         n = n.replaceFirst("^[^|]{1,8}\\|\\s*", "");                                         // "NF | ", "EN| "
-        n = n.replaceFirst("^(?:[A-Z]{2}|(?i:ENG|AMZ|DSNP|ATVP|VOD|MULTI|4K|UHD|FHD|HD))\\s*[:\\-]\\s+", ""); // "EN - ", "UK: "
+        String tagged = n;
+        n = n.replaceFirst("^(?:(?:4K|8K|UHD|FHD|HD|SD)[- ][A-Z0-9+&]{1,8}|[A-Z0-9]{1,8}\\+|TOP|OSN|AMZN|VIP)\\s+-\\s+", ""); // "4K-OSN+ - ", "D+ - ", "TOP - "
+        if (n.equals(tagged)) n = n.replaceFirst("^(?:[A-Z]{2}|(?i:ENG|AMZ|DSNP|ATVP|VOD|MULTI|4K|UHD|FHD|HD))\\s*[:\\-]\\s+", ""); // "EN - ", "UK: "
         String year = null;
         Matcher m = YEAR.matcher(n);
         if (m.find()) year = m.group(1) != null ? m.group(1) : m.group(2);
@@ -87,7 +89,8 @@ final class Tmdb {
         SharedPreferences sp = cache(c);
         if (sp.contains(ck)) {
             String v = sp.getString(ck, "");
-            return v.isEmpty() ? null : v;
+            if (v.matches("\\d+")) return v;
+            if (v.startsWith("-") && System.currentTimeMillis() - Long.parseLong(v.substring(1)) < 7L * 86400000L) return null; // not there: asked again next week
         }
         String id = null;
         try {
@@ -100,12 +103,17 @@ final class Tmdb {
             if ((r == null || r.length() == 0) && cn[1] != null) { // wrong year in the name: try without
                 r = get("/search/" + kind + "?query=" + Uri.encode(cn[0])).optJSONArray("results");
             }
+            String bare = cn[0].replaceFirst("^[A-Z0-9+&]{2,8}\\s+-\\s+", ""); // a provider's tag we don't know: "XYZ - Name"
+            if ((r == null || r.length() == 0) && !bare.equals(cn[0]) && !bare.isEmpty()) {
+                r = get("/search/" + kind + "?query=" + Uri.encode(bare)
+                        + (cn[1] == null ? "" : (TV.equals(kind) ? "&first_air_date_year=" : "&year=") + cn[1])).optJSONArray("results");
+            }
             if (r != null && r.length() > 0) id = String.valueOf(r.getJSONObject(0).optLong("id"));
         } catch (Exception e) {
             FAILED.set(true);
             return null; // offline: try again next time
         }
-        sp.edit().putString(ck, id == null ? "" : id).apply();
+        sp.edit().putString(ck, id == null ? "-" + System.currentTimeMillis() : id).apply();
         return id;
     }
 

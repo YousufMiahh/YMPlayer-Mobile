@@ -67,7 +67,7 @@ public final class Cards {
         card.setClipChildren(false);
 
         FrameLayout art = new FrameLayout(c);
-        art.setBackground(Ui.rounded(c, Ui.SURFACE, 0, 8));
+        art.setBackground(Ui.glass(c, 14));
         art.setClipToOutline(true);
         ImageView img = new ImageView(c);
         if (shape == Shape.CHANNEL) {
@@ -91,7 +91,7 @@ public final class Cards {
             bp.setMargins(m, 0, m, m);
             art.addView(progressBar(c, progress), bp);
         }
-        Ui.rippleOver(art, 8);
+        Ui.rippleOver(art, 14);
         art.setClickable(false);
         ImageLoader.load(img, image, what, shape == Shape.CHANNEL || shape == Shape.LANDSCAPE ? 440 : 240,
                 shape == Shape.CHANNEL || shape == Shape.LANDSCAPE ? 248 : 360, ph);
@@ -145,6 +145,27 @@ public final class Cards {
         return card;
     }
 
+    /** The red "New Episode" on a series. */
+    static TextView newBadge(Context c, float size) {
+        TextView b = Ui.medium(c, "New Episode", size, Color.WHITE);
+        b.setTypeface(Ui.semibold());
+        b.setSingleLine(true);
+        b.setPadding(Ui.dp(c, size * 0.7f), Ui.dp(c, size * 0.3f), Ui.dp(c, size * 0.7f), Ui.dp(c, size * 0.3f));
+        b.setBackground(Ui.rounded(c, 0xF2E03A4E, 0, 6));
+        return b;
+    }
+
+    /** On a poster: at the foot of it, like Netflix. On a wide card, where the progress line is there: in the corner. */
+    static void markNew(LinearLayout card, boolean wide) {
+        if (!(card.getTag() instanceof FrameLayout)) return;
+        Context c = card.getContext();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                wide ? Gravity.TOP | Gravity.START : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int m = Ui.dp(c, 8);
+        lp.setMargins(wide ? m : 0, wide ? m : 0, 0, wide ? 0 : m);
+        ((FrameLayout) card.getTag()).addView(newBadge(c, wide ? 11 : 10), lp);
+    }
+
     /** Small "✓" in the corner of something you've already watched. */
     static void markWatched(LinearLayout card) {
         if (!(card.getTag() instanceof FrameLayout)) return;
@@ -195,7 +216,16 @@ public final class Cards {
         row.setClipChildren(false);
         row.setClipToPadding(false);
         row.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 8), 0);
-        int rank = 0;
+        fillShelf(row, items, shape, prefs, pick, menu);
+        sv.addView(row);
+        box.addView(sv);
+        return box;
+    }
+
+    /** Adds these to the end of a shelf's row of cards. */
+    static void fillShelf(LinearLayout row, List<Item> items, Shape shape, Prefs prefs, final OnPick pick, final OnMenu menu) {
+        Context c = row.getContext();
+        int rank = row.getChildCount();
         for (final Item it : items) {
             rank++;
             String sub = null;
@@ -206,7 +236,7 @@ public final class Cards {
                 if (dur > 0) progress = pos / (float) dur;
                 if (Item.EPISODE.equals(it.type)) {
                     String left = pos > 0 && dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - pos)) + " left"
-                            : prefs.isUpNext(it) ? "Next episode" : null;
+                            : prefs.isUpNext(it) ? NewEpisodes.is(prefs, it) ? "New episode" : "Next episode" : null;
                     sub = XtreamApi.joinNonEmpty(it.parentName, left);
                     if (img == null) img = it.parentIcon;
                 } else {
@@ -218,6 +248,7 @@ public final class Cards {
             // Every card gets its name underneath: not all artwork has the title on it
             LinearLayout card = card(c, shape, img, name, sub, progress, it.rank > 0 ? it.rank : rank, 0, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
+            if (prefs != null && NewEpisodes.has(prefs, it)) markNew(card, shape == Shape.LANDSCAPE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = Ui.dp(c, shape == Shape.RANKED ? 4 : 8);
             row.addView(card, lp);
@@ -234,9 +265,6 @@ public final class Cards {
                 });
             }
         }
-        sv.addView(row);
-        box.addView(sv);
-        return box;
     }
 
     /** A titled grid of cards wrapping across the screen (search narrowed to one type). */
@@ -254,6 +282,15 @@ public final class Cards {
         int usable = c.getResources().getDisplayMetrics().widthPixels - 2 * side;
         int cols = Math.max(2, Math.round((usable + gap) / (float) (width(c, shape) + gap)));
         int cardW = (usable - (cols - 1) * gap) / cols; // stretch the cards so the grid fills the width evenly
+        box.setTag(new int[]{cols, cardW});
+        fillGrid(box, items, shape, prefs, pick, menu);
+        return box;
+    }
+
+    /** Adds these to the end of a grid (whole rows at a time). */
+    static void fillGrid(LinearLayout box, List<Item> items, Shape shape, Prefs prefs, final OnPick pick, final OnMenu menu) {
+        Context c = box.getContext();
+        int cols = ((int[]) box.getTag())[0], cardW = ((int[]) box.getTag())[1], gap = Ui.dp(c, 8), side = Ui.dp(c, 16);
         LinearLayout row = null;
         for (int i = 0; i < items.size(); i++) {
             if (i % cols == 0) {
@@ -266,6 +303,7 @@ public final class Cards {
             String name = Item.EPISODE.equals(it.type) && it.num != null ? "E" + it.num + " · " + it.name : it.name;
             LinearLayout card = card(c, shape, it.icon, name, null, 0, 0, cardW, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
+            if (prefs != null && NewEpisodes.has(prefs, it)) markNew(card, shape == Shape.LANDSCAPE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i % cols != cols - 1) lp.rightMargin = gap;
             row.addView(card, lp);
@@ -282,7 +320,6 @@ public final class Cards {
                 });
             }
         }
-        return box;
     }
 
     /** "Title    hint" with the hint small and grey. */

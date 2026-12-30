@@ -147,7 +147,7 @@ public final class Ui {
         w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(DARK ? 0xFF000000 : 0xFFF2F2F7);
+        w.setNavigationBarColor(BG);
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
         if (!DARK) {
             flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -163,6 +163,18 @@ public final class Ui {
         if (stroke != 0) g.setStroke(dp(c, 2), stroke);
         return g;
     }
+
+    /** A pane of glass: panels, cards, buttons. */
+    static Drawable glass(Context c, float radiusDp) { return new Glass(c, Glass.Kind.PANE, radiusDp); }
+
+    /** Brighter glass: the chosen one of several. */
+    static Drawable tile(Context c, float radiusDp) { return new Glass(c, Glass.Kind.TILE, radiusDp); }
+
+    /** White glass: the main thing to press. */
+    static Drawable focusGlass(Context c, float radiusDp) { return new Glass(c, Glass.Kind.FOCUS, radiusDp); }
+
+    /** Dark glass: over video, the bar along the bottom, and sheets. */
+    static Drawable sheet(Context c, float radiusDp) { return new Glass(c, Glass.Kind.SHEET, radiusDp); }
 
     /** Focus ring drawn over artwork. */
     public static Drawable outline(Context c, float radiusDp) {
@@ -185,7 +197,7 @@ public final class Ui {
     /** Page-coloured gradients for backdrops behind text on detail pages. */
     public static Drawable pageScrimBottom() {
         int c = BG & 0x00FFFFFF;
-        return new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xF5000000 | c, 0x99000000 | c, c});
+        return new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xFF000000 | c, 0x80000000 | c, c});
     }
 
     public static Drawable scrimLeft() {
@@ -253,10 +265,10 @@ public final class Ui {
         Button b = new Button(c);
         b.setText(s);
         b.setAllCaps(false);
-        b.setTextColor(focusText(TEXT));
+        b.setTextColor(TEXT);
         b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, 15));
         b.setTypeface(semibold());
-        b.setBackground(pill(c, SURFACE_HI, 10));
+        ripple(b, glass(c, 24), 24);
         b.setStateListAnimator(null);
         b.setFocusable(true);
         b.setGravity(Gravity.CENTER);
@@ -275,7 +287,7 @@ public final class Ui {
         Button b = button(c, s);
         b.setTextColor(ON_FOCUS);
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x33000000), rounded(c, FOCUS_BG, 0, 10), null));
+                android.content.res.ColorStateList.valueOf(0x33000000), focusGlass(c, 24), rounded(c, Color.WHITE, 0, 24)));
         return b;
     }
 
@@ -290,7 +302,7 @@ public final class Ui {
         e.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(c, 16));
         e.setTypeface(medium());
         e.setTextColor(TEXT);
-        e.setBackground(rounded(c, SURFACE, 0, 12));
+        e.setBackground(glass(c, 16));
         int p = dp(c, 14);
         e.setPadding(p + dp(c, 4), p, p, p);
         return e;

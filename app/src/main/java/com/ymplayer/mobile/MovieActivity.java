@@ -44,7 +44,7 @@ public class MovieActivity extends Activity {
 
         Ui.edgeToEdge(this);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        Ambient.install(this, Ambient.MOVIES, true);
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout page = new LinearLayout(this);
@@ -217,6 +217,7 @@ public class MovieActivity extends Activity {
 
     private void loadBackdrop(String url) {
         ImageLoader.load(backdrop, url, 1280, 720);
+        Ambient.tint(this, url);
         backdrop.animate().alpha(1f).setDuration(500).start();
     }
 

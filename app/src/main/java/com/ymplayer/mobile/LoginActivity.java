@@ -99,19 +99,25 @@ public class LoginActivity extends Activity {
             user.setText(prefs.user());
             pass.setText(prefs.pass());
         }
-        addSpaced(col, label("Server"));
-        addSpaced(col, server);
-        addSpaced(col, label("Username"));
-        addSpaced(col, user);
-        addSpaced(col, label("Password"));
-        addSpaced(col, pass);
-        addSpaced(col, label("Account name"));
-        addSpaced(col, name);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setBackground(Ui.glass(this, 26));
+        int fp = Ui.dp(this, 16);
+        form.setPadding(fp, fp, fp, fp);
+        col.addView(form, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addSpaced(form, label("Server"));
+        addSpaced(form, server);
+        addSpaced(form, label("Username"));
+        addSpaced(form, user);
+        addSpaced(form, label("Password"));
+        addSpaced(form, pass);
+        addSpaced(form, label("Account name"));
+        addSpaced(form, name);
 
         login = Ui.primary(this, adding ? "Add Account" : "Sign In");
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Ui.dp(this, 14);
-        col.addView(login, blp);
+        form.addView(login, blp);
         login.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { attempt(); }
         });

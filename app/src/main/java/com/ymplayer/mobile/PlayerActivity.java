@@ -210,7 +210,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         buildError();
 
         statusPill = Ui.medium(this, "", 13, Ui.W1);
-        statusPill.setBackground(Ui.rounded(this, 0xD91C1C22, 0, 16));
+        statusPill.setBackground(glass(this, 18));
         statusPill.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
         statusPill.setVisibility(View.GONE);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -221,10 +221,13 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         registerPipReceiver();
     }
 
+    /** Glass over video is dark whatever the theme, as the words on it are white. */
+    static android.graphics.drawable.Drawable glass(android.content.Context c, float r) { return new Glass(c, Glass.Kind.VIDEO, r); }
+
     private TextView bubble() {
         TextView t = Ui.medium(this, "", 15, Ui.W1);
         t.setTypeface(Ui.semibold());
-        t.setBackground(Ui.rounded(this, 0x59000000, 0, 26));
+        t.setBackground(glass(this, 26));
         t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
         t.setAlpha(0f);
         return t;
@@ -321,7 +324,8 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         // Bottom
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setPadding(side, 0, side, Ui.dp(this, 10));
+        bottom.setBackground(glass(this, 24));
+        bottom.setPadding(Ui.dp(this, 18), Ui.dp(this, 8), Ui.dp(this, 18), Ui.dp(this, 6));
 
         vodBottom = new LinearLayout(this);
         vodBottom.setGravity(Gravity.CENTER_VERTICAL);
@@ -392,25 +396,27 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         actionScroll.setFillViewport(true);
         actionScroll.addView(actions, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bottom.addView(actionScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        controls.addView(bottom, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        FrameLayout.LayoutParams btl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        btl.setMargins(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
+        controls.addView(bottom, btl);
         root.addView(controls, match());
 
         skipBtn = Ui.medium(this, "Skip Intro", 15, 0xFF000000);
         skipBtn.setTypeface(Ui.semibold());
-        skipBtn.setBackground(Ui.rounded(this, 0xF2FFFFFF, 0, 6));
+        skipBtn.setBackground(new Glass(this, Glass.Kind.WHITE, 22));
         skipBtn.setPadding(Ui.dp(this, 20), Ui.dp(this, 11), Ui.dp(this, 20), Ui.dp(this, 11));
         skipBtn.setVisibility(View.GONE);
         skipBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { skipIntro(); } });
         FrameLayout.LayoutParams skl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
         skl.rightMargin = Ui.dp(this, 32);
-        skl.bottomMargin = Ui.dp(this, 72);
+        skl.bottomMargin = Ui.dp(this, 116);
         root.addView(skipBtn, skl);
 
         nextCard = new NextUpCard(this);
         nextCard.setVisibility(View.GONE);
         FrameLayout.LayoutParams ncl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
         ncl.rightMargin = Ui.dp(this, 32);
-        ncl.bottomMargin = Ui.dp(this, 72); // above the progress bar
+        ncl.bottomMargin = Ui.dp(this, 116); // above the progress bar
         root.addView(nextCard, ncl);
         nextCard.credits.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -835,6 +841,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
             if (nx == null) return;
             boolean sameSeries = Item.EPISODE.equals(current().type) && Item.EPISODE.equals(nx.type)
                     && current().parentId != null && current().parentId.equals(nx.parentId);
+            nextCard.setNext(nx);
             nextCard.next.setLabel(sameSeries ? "Next Episode" : "Next in Queue");
             nextShown = true;
             nextCard.setAlpha(0f);
@@ -945,7 +952,8 @@ public class PlayerActivity extends Activity implements Engine.Listener {
     /** A panel sliding in from the right, over the video. */
     private FrameLayout sidePanel(String heading) {
         FrameLayout p = new FrameLayout(this);
-        p.setBackgroundColor(0xF21C1C22);
+        p.setBackground(glass(this, 26));
+        p.setClipToOutline(true);
         p.setVisibility(View.GONE);
         p.setClickable(true);
         LinearLayout head = new LinearLayout(this);
@@ -959,7 +967,10 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         head.addView(close);
         p.addView(head, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 60), Gravity.TOP));
         int w = Math.min(Ui.dp(this, 360), (int) (getResources().getDisplayMetrics().widthPixels * 0.5f));
-        root.addView(p, new FrameLayout.LayoutParams(Math.max(w, Ui.dp(this, 300)), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Math.max(w, Ui.dp(this, 300)), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        int pm = Ui.dp(this, 12);
+        pl.setMargins(pm, pm, pm, pm);
+        root.addView(p, pl);
         return p;
     }
 
@@ -1041,7 +1052,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         errorBox = new LinearLayout(this);
         errorBox.setOrientation(LinearLayout.VERTICAL);
         errorBox.setGravity(Gravity.CENTER_HORIZONTAL);
-        errorBox.setBackground(Ui.rounded(this, 0xF21C1C22, 0, 18));
+        errorBox.setBackground(glass(this, 26));
         int p = Ui.dp(this, 22);
         errorBox.setPadding(p, p, p, p);
         errorBox.setVisibility(View.GONE);
@@ -1061,7 +1072,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         });
         Button close = Ui.button(this, "Close");
         close.setTextColor(Ui.W1);
-        close.setBackground(Ui.rounded(this, 0x33FFFFFF, 0, 10));
+        close.setBackground(Ui.rounded(this, 0x33FFFFFF, 0, 24));
         close.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         l.leftMargin = l.rightMargin = Ui.dp(this, 6);
@@ -1196,7 +1207,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
         r.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
         r.setMinimumHeight(Ui.dp(this, 44));
         r.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF),
-                selected ? Ui.rounded(this, 0x1FFFFFFF, 0, 10) : null, Ui.rounded(this, Color.WHITE, 0, 10)));
+                selected ? Ui.rounded(this, 0x29FFFFFF, 0, 14) : null, Ui.rounded(this, Color.WHITE, 0, 14)));
         r.setClickable(true);
         TextView l = Ui.oneLine(Ui.medium(this, label, 14, Ui.W1));
         if (selected) l.setTypeface(Ui.bold());

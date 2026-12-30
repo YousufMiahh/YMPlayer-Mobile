@@ -24,38 +24,81 @@ public class NextUpCard extends LinearLayout {
     static final long COUNTDOWN_MS = 10_000;
 
     final TextView credits;
+    private final TextView count, name;
+    private final android.widget.ImageView art;
     final FillButton next;
     private ValueAnimator timer;
     private Runnable onNext;
 
     public NextUpCard(Context c) {
         super(c);
-        setOrientation(HORIZONTAL);
-        setGravity(Gravity.CENTER_VERTICAL);
+        setOrientation(VERTICAL);
         setClipChildren(false);
+        setClipToPadding(false); // the button you're on grows a little past the edge
+        setBackground(PlayerActivity.glass(c, 22));
+        int pad = Ui.dp(c, 12);
+        setPadding(pad, pad, pad, pad);
 
-        credits = Ui.medium(c, "Watch credits", 15, Ui.W1);
+        // Its picture, "NEXT UP IN 10" and its name
+        LinearLayout what = new LinearLayout(c);
+        what.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(c);
+        frame.setBackground(Ui.glass(c, 10));
+        frame.setClipToOutline(true);
+        art = new android.widget.ImageView(c);
+        art.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        frame.addView(art, new android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        what.addView(frame, new LayoutParams(Ui.dp(c, 85), Ui.dp(c, 48)));
+        LinearLayout words = new LinearLayout(c);
+        words.setOrientation(VERTICAL);
+        words.setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 4), 0);
+        count = Ui.medium(c, "", 10.5f, Ui.W2);
+        count.setTypeface(Ui.semibold());
+        count.setLetterSpacing(0.08f);
+        name = Ui.oneLine(Ui.medium(c, "", 14.5f, Ui.W1));
+        name.setTypeface(Ui.semibold());
+        name.setPadding(0, Ui.dp(c, 4), 0, 0);
+        words.addView(count);
+        words.addView(name);
+        what.addView(words, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout pair = new LinearLayout(c);
+        pair.setClipChildren(false);
+        pair.setClipToPadding(false);
+        pair.setPadding(0, Ui.dp(c, 11), 0, 0);
+
+        credits = Ui.medium(c, "Watch credits", 14, Ui.W1);
         credits.setTypeface(Ui.semibold());
         credits.setGravity(Gravity.CENTER);
-        int px = Ui.dp(c, 18);
+        int px = Ui.dp(c, 16);
         credits.setPadding(px, 0, px, 0);
         credits.setFocusable(true);
         paintCredits(false);
         credits.setOnFocusChangeListener(new OnFocusChangeListener() {
             public void onFocusChange(View v, boolean has) { paintCredits(has); }
         });
-        addView(credits, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 44)));
+        pair.addView(credits, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 42)));
 
         next = new FillButton(c);
         next.setFocusable(true);
-        LayoutParams nl = new LayoutParams(Ui.dp(c, 180), Ui.dp(c, 44));
+        LayoutParams nl = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.dp(c, 42));
         nl.leftMargin = Ui.dp(c, 10);
-        addView(next, nl);
+        pair.addView(next, nl);
+        // as wide as the buttons: a long name is cut short rather than stretching the pane
+        pair.measure(0, 0);
+        addView(what, new LayoutParams(Math.max(pair.getMeasuredWidth(), Ui.dp(c, 300)), LayoutParams.WRAP_CONTENT));
+        addView(pair);
+    }
+
+    void setNext(Item nx) {
+        boolean ep = Item.EPISODE.equals(nx.type);
+        name.setText(ep ? (nx.season > 0 ? "S" + nx.season + " " : "") + (nx.num == null ? "" : "E" + nx.num + "  ·  ") + nx.name : nx.name);
+        art.setImageDrawable(null);
+        ImageLoader.load(art, nx.icon != null ? nx.icon : nx.parentIcon, nx, 320, 180);
     }
 
     private void paintCredits(boolean focused) {
-        credits.setBackground(Ui.rounded(getContext(), focused ? 0xFFFFFFFF : 0x59FFFFFF, 0, 6));
-        credits.setTextColor(focused ? 0xFF000000 : Ui.W1);
+        credits.setBackground(Ui.rounded(getContext(), focused ? 0xFFFFFFFF : 0x2EFFFFFF, 0, 21));
+        credits.setTextColor(focused ? 0xFF0B0B0F : Ui.W1);
     }
 
     /** Shows the card and starts the countdown (paused while the video is). */
@@ -70,6 +113,8 @@ public class NextUpCard extends LinearLayout {
         timer.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator a) {
                 next.fill = (Float) a.getAnimatedValue();
+                String s = "NEXT UP IN " + (int) Math.ceil((1f - next.fill) * COUNTDOWN_MS / 1000f);
+                if (!s.contentEquals(count.getText())) count.setText(s);
                 next.invalidate();
             }
         });
@@ -108,14 +153,15 @@ public class NextUpCard extends LinearLayout {
         /** "Next Episode", or "Next in Queue" when your Queue carries on with something else. */
         public void setLabel(String s) {
             label = s;
+            requestLayout();
             invalidate();
         }
 
         FillButton(Context c) {
             super(c);
-            bg.setColor(0x59FFFFFF);
+            bg.setColor(0x40FFFFFF);
             white.setColor(0xFFFFFFFF);
-            text.setTextSize(Ui.sp(c, 15));
+            text.setTextSize(Ui.sp(c, 14));
             Typeface t = Ui.semibold();
             if (t != null) text.setTypeface(t);
             ring.setStyle(Paint.Style.STROKE);
@@ -129,9 +175,17 @@ public class NextUpCard extends LinearLayout {
             });
         }
 
+        /** Wide enough for its label ("Next in Queue" and bigger text sizes too), never narrower than 176. */
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            int h = MeasureSpec.getSize(hSpec);
+            int need = (int) Math.ceil(text.measureText(label) + h * 0.58f + Ui.dp(getContext(), 40));
+            setMeasuredDimension(Math.max(Ui.dp(getContext(), 176), need), h);
+        }
+
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), rad = Ui.dp(getContext(), 6);
+            float w = getWidth(), h = getHeight(), rad = getHeight() / 2f;
             r.set(0, 0, w, h);
             c.drawRoundRect(r, rad, rad, bg);
             float fx = w * Math.max(0, Math.min(1, fill));
@@ -152,7 +206,7 @@ public class NextUpCard extends LinearLayout {
             for (int pass = 0; pass < 2; pass++) {
                 c.save();
                 if (pass == 0) c.clipRect(0, 0, fx, h); else c.clipRect(fx, 0, w, h);
-                text.setColor(pass == 0 ? 0xFF000000 : 0xFFFFFFFF);
+                text.setColor(pass == 0 ? 0xFF0B0B0F : 0xFFFFFFFF);
                 c.drawPath(tri, text);
                 c.drawText(label, x0 + ts + gap, ty, text);
                 c.restore();

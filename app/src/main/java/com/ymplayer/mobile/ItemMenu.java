@@ -61,7 +61,7 @@ final class ItemMenu {
             }));
         }
         String title = episode && it.parentName != null ? it.parentName + "  ·  " + it.name : it.name;
-        Sheet.show(a, title, null, o, 0);
+        Sheet.show(a, it, title, o);
     }
 
     private static Runnable done(final Runnable action, final Runnable changed) {

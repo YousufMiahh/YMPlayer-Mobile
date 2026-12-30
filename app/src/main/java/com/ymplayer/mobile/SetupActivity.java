@@ -73,7 +73,7 @@ public class SetupActivity extends Activity {
 
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 16));
+        list.setBackground(Ui.glass(this, 20));
         int lp = Ui.dp(this, 6);
         list.setPadding(lp, lp, lp, lp);
         for (int i = 0; i < 3; i++) list.addView(row(i));
