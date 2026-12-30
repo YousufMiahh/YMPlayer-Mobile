@@ -123,7 +123,7 @@ final class LogoHeader {
         float p = (barH - at[1]) / (float) h;
         p = Math.max(0f, Math.min(1f, p));
         int alpha = Math.round(p * 255);
-        bar.setBackgroundColor((alpha << 24) | (Ui.BG & 0xFFFFFF));
+        bar.setBackgroundColor((alpha << 24) | ((Ui.DARK ? 0x14162A : 0xF4F4FA)));
         View s = haveLogo ? small : smallName;
         s.setAlpha(p);
         float sc = 0.82f + 0.18f * p;

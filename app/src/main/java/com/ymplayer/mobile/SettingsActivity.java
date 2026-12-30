@@ -68,7 +68,10 @@ public class SettingsActivity extends Activity {
         lp.bottomMargin = Ui.dp(this, 40);
         col.addView(list, lp);
         scroll.addView(col);
-        setContentView(scroll);
+        android.widget.FrameLayout page = new android.widget.FrameLayout(this);
+        page.addView(scroll, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Ui.statusShade(scroll, page);
+        setContentView(page);
         build();
         loadStatus();
     }
@@ -231,11 +234,11 @@ public class SettingsActivity extends Activity {
                 v.setText(liveLabel());
             }
         });
-        row("Picture in Picture", PlayerActivity.pipEnabled(this) ? "On — keeps playing in a small window when you leave" : "Off", new Action() {
+        row("Picture in Picture", PlayerActivity.pipEnabled(this) ? "On" : "Off", new Action() {
             public void run(TextView v) {
                 boolean on = !PlayerActivity.pipEnabled(SettingsActivity.this);
                 prefs.raw().edit().putBoolean("pip", on).apply();
-                v.setText(on ? "On — keeps playing in a small window when you leave" : "Off");
+                v.setText(on ? "On" : "Off");
             }
         });
         row("Fix Frozen Video Automatically", prefs.autoRecover() ? "On" : "Off", new Action() {
@@ -404,9 +407,8 @@ public class SettingsActivity extends Activity {
         sp.bottomMargin = Ui.dp(this, 22);
         frame.addView(sample, sp);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 150));
-        lp.topMargin = Ui.dp(this, 6);
-        lp.bottomMargin = Ui.dp(this, 6);
-        list.addView(frame, lp);
+        lp.setMargins(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 12));
+        pane.addView(frame, lp);
         updateSample();
     }
 
@@ -428,45 +430,140 @@ public class SettingsActivity extends Activity {
         return "ts".equals(prefs.liveFormat()) ? "MPEG-TS" : "HLS";
     }
 
+    /** The rows of the section being built: one pane of glass, a fine line between them. */
+    private LinearLayout pane;
+
     private void section(String name) {
-        TextView t = Ui.medium(this, name.toUpperCase(java.util.Locale.UK), 12, Ui.TEXT3);
-        t.setLetterSpacing(0.1f);
-        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 26), 0, Ui.dp(this, 8));
+        TextView t = Ui.medium(this, name, 14, Ui.TEXT2);
+        t.setTypeface(Ui.semibold());
+        t.setPadding(Ui.dp(this, 18), Ui.dp(this, 24), 0, Ui.dp(this, 9));
         list.addView(t);
+        pane = new LinearLayout(this);
+        pane.setOrientation(LinearLayout.VERTICAL);
+        pane.setBackground(Ui.glass(this, 22));
+        pane.setClipToOutline(true); // a pressed row keeps to the rounded corners
+        list.addView(pane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** A line about what a setting does, for the ones whose name doesn't say it all. */
+    private static String about(String label) {
+        switch (label) {
+            case "Sync With Your Other Devices": return "Favourites, history and where you were, encrypted on this device";
+            case "Film & Series Previews": return "Plays behind a film or series you were part way through";
+            case "Countries & Languages": return "Choose which ones you want to see";
+            case "Video Player": return "What plays your films, series and channels";
+            case "Live Stream Format": return "Try the other one if channels won't start";
+            case "Fix Frozen Video Automatically": return "Reconnects when the picture stops";
+            case "User Agent": return "How the app introduces itself to your provider";
+            case "Refresh Automatically": return "How often new films and series are looked for";
+            case "Picture in Picture": return "Keeps playing in a small window when you leave";
+            case "Download over Wi-Fi only": return "Saves your mobile data";
+            default: return null;
+        }
+    }
+
+    /** A setting's value on the right: words, or a switch for things that are simply on or off. */
+    static final class Value extends TextView {
+        private boolean sw;
+        private float at = -1;
+        private android.animation.ValueAnimator slide;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        Value(android.content.Context c) { super(c); }
+
+        void asSwitch() { sw = true; at = on() ? 1 : 0; requestLayout(); }
+
+        private boolean on() { return "On".contentEquals(getText()); }
+
+        @Override
+        protected void onTextChanged(CharSequence s, int a, int b, int c) {
+            super.onTextChanged(s, a, b, c);
+            if (!sw) return;
+            if (slide != null) slide.cancel();
+            slide = android.animation.ValueAnimator.ofFloat(at, on() ? 1 : 0);
+            slide.setDuration(200);
+            slide.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator v) { at = (Float) v.getAnimatedValue(); invalidate(); }
+            });
+            slide.start();
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            if (sw) setMeasuredDimension(Ui.dp(getContext(), 52), Ui.dp(getContext(), 30));
+            else super.onMeasure(w, h);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            if (!sw) { super.onDraw(c); return; }
+            float w = getWidth(), h = getHeight(), r = h / 2f, k = r - Ui.dp(getContext(), 3);
+            paint.setColor(Ambient.mix(Ui.DARK ? 0xFF5A5B70 : 0xFFC2C2CC, 0xFF34C759, at));
+            c.drawRoundRect(0, 0, w, h, r, r, paint);
+            paint.setColor(0xFFFFFFFF);
+            c.drawCircle(r + (w - 2 * r) * at, r, k, paint);
+        }
     }
 
     private TextView row(String label, String value, final Action action) {
+        if (pane.getChildCount() > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(Ui.DARK ? 0x1AFFFFFF : 0x14000000);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(this, 0.5f)));
+            lp.leftMargin = Ui.dp(this, 18);
+            pane.addView(line, lp);
+        }
         final LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Ui.dp(this, 16);
-        r.setPadding(p, Ui.dp(this, 14), p, Ui.dp(this, 14));
-        final TextView l = Ui.medium(this, label, 15, Ui.TEXT);
-        final TextView v = Ui.lines(Ui.text(this, value, 13, Ui.TEXT2), 2);
+        int p = Ui.dp(this, 18);
+        r.setPadding(p, Ui.dp(this, 13), p, Ui.dp(this, 13));
+        r.setMinimumHeight(Ui.dp(this, 52));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.addView(Ui.medium(this, label, 15, Ui.TEXT));
+        String more = about(label);
+        if (more != null) {
+            TextView d = Ui.text(this, more, 12, Ui.TEXT2);
+            d.setPadding(0, Ui.dp(this, 3), 0, 0);
+            names.addView(d);
+        }
+        final Value v = new Value(this);
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sp(this, 13.5f));
+        v.setTypeface(Ui.medium());
+        v.setIncludeFontPadding(false);
+        v.setLineSpacing(0, 1.15f);
+        v.setTextColor(Ui.TEXT2);
         v.setGravity(Gravity.END);
-        r.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        vlp.leftMargin = Ui.dp(this, 16);
-        r.addView(v, vlp);
+        Ui.lines(v, 2);
+        v.setText(value);
+        boolean onOff = action != null && ("On".equals(value) || "Off".equals(value)) && !label.endsWith("Previews") && !label.equals("Sync Now");
+        if (onOff) {
+            r.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            v.asSwitch();
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            vlp.leftMargin = Ui.dp(this, 14);
+            r.addView(v, vlp);
+        } else {
+            // The words share the row: the name (and what it does) first, the value in what's left
+            boolean empty = value == null || value.isEmpty();
+            r.addView(names, new LinearLayout.LayoutParams(more != null || empty ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, more != null ? 1.5f : empty ? 1 : 0));
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(empty ? ViewGroup.LayoutParams.WRAP_CONTENT : 0, ViewGroup.LayoutParams.WRAP_CONTENT, empty ? 0 : 1);
+            vlp.leftMargin = Ui.dp(this, 14);
+            r.addView(v, vlp);
+            if (action != null) {
+                TextView go = Ui.medium(this, "›", 19, Ui.TEXT3);
+                go.setPadding(Ui.dp(this, 9), 0, 0, Ui.dp(this, 2));
+                r.addView(go);
+            }
+        }
         if (action != null) {
+            Ui.ripple(r, null, 0);
             r.setFocusable(true);
-            Ui.ripple(r, Ui.rounded(this, Ui.SURFACE, 0, 12), 12);
-            r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                public void onFocusChange(View view, boolean has) {
-                    Ui.animateFocus(view, has, 1.02f);
-                    l.setTextColor(has ? Ui.ON_FOCUS : Ui.TEXT);
-                    v.setTextColor(has ? Ui.ON_FOCUS2 : Ui.TEXT2);
-                }
-            });
             r.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View view) { action.run(v); }
             });
-        } else {
-            r.setBackground(Ui.rounded(this, Ui.SURFACE_LO, 0, 12));
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(this, 6);
-        list.addView(r, lp);
+        pane.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return v;
     }
 

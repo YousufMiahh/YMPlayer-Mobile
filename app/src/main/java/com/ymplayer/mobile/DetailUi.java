@@ -15,10 +15,10 @@ final class DetailUi {
 
     /** Round back arrow floating over the artwork. */
     static View backButton(final Activity a) {
-        Icon i = new Icon(a, Icon.Kind.BACK, Ui.W1);
+        Icon i = new Icon(a, Icon.Kind.BACK, Ui.TEXT);
         int p = Ui.dp(a, 9);
         i.setPadding(p, p, p - Ui.dp(a, 2), p);
-        Ui.ripple(i, Ui.rounded(a, 0x66000000, 0, 20), 20);
+        Ui.ripple(i, Ui.sheet(a, 20), 20);
         i.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { a.onBackPressed(); }
         });

@@ -146,7 +146,7 @@ public final class Coach {
 
             card = new LinearLayout(a);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(Ui.rounded(a, Ui.DARK ? 0xFF1C1C22 : 0xFFFFFFFF, 0, tv ? 22 : 16));
+            card.setBackground(Ui.sheet(a, 22));
             int p = Ui.dp(a, tv ? 28 : 18);
             card.setPadding(p, p, p, p);
             card.setElevation(Ui.dp(a, 12));

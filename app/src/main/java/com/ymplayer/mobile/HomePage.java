@@ -69,7 +69,7 @@ class HomePage extends Page {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setClipChildren(false);
-        col.setPadding(0, 0, 0, Ui.dp(a, 24));
+        col.setPadding(0, 0, 0, Ui.dp(a, NAV_ROOM));
 
         // Logo + name on the left, Settings on the right
         LinearLayout top = new LinearLayout(a);
@@ -114,7 +114,11 @@ class HomePage extends Page {
         buildLocalRows();
         startLibrary();
         showCrashNotice();
-        return scroll;
+        FrameLayout page = new FrameLayout(a);
+        page.setClipChildren(false);
+        page.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Ui.statusShade(scroll, page);
+        return page;
     }
 
     @Override
@@ -139,10 +143,22 @@ class HomePage extends Page {
         Async.MAIN.removeCallbacks(top10Tick);
         Async.MAIN.post(top10Tick); // check now (cheap if not due), then hourly while the app is open
         loadRecs(); // "Because you watched…" (cached for a few hours)
+        Async.MAIN.removeCallbacks(lookForNew);
+        Async.MAIN.postDelayed(lookForNew, 6000);
     }
+
+    /** New episodes of what you follow: a badge, and into Continue Watching if you're caught up (every few hours). */
+    private final Runnable lookForNew = new Runnable() {
+        public void run() {
+            NewEpisodes.check(a, api, prefs, new Runnable() {
+                public void run() { if (!a.isFinishing()) a.favouritesChanged(); }
+            });
+        }
+    };
 
     @Override
     void onStop() {
+        Async.MAIN.removeCallbacks(lookForNew);
         Sync.removeListener(synced);
         Async.MAIN.removeCallbacks(top10Tick);
         Cast.listen(a, castChanges, false);

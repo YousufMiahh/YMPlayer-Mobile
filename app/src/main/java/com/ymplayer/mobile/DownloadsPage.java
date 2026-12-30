@@ -47,7 +47,7 @@ class DownloadsPage extends Page {
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, 0, 0, Ui.dp(a, 24));
+        col.setPadding(0, 0, 0, Ui.dp(a, NAV_ROOM));
         col.addView(header("Downloads", null));
         summary = Ui.text(a, "", 13, Ui.TEXT2);
         summary.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 10));
@@ -61,7 +61,7 @@ class DownloadsPage extends Page {
         empty.setGravity(Gravity.CENTER_HORIZONTAL);
         empty.setPadding(Ui.dp(a, 36), Ui.dp(a, 70), Ui.dp(a, 36), 0);
         View circle = new FrameLayout(a);
-        circle.setBackground(Ui.rounded(a, Ui.SURFACE, 0, 48));
+        circle.setBackground(Ui.glass(a, 48));
         Icon big = new Icon(a, Icon.Kind.DOWNLOAD, Ui.TEXT2);
         int p = Ui.dp(a, 26);
         big.setPadding(p, p, p, p);
@@ -157,7 +157,7 @@ class DownloadsPage extends Page {
         Ui.ripple(v, null, 0);
 
         FrameLayout thumb = new FrameLayout(a);
-        thumb.setBackground(Ui.rounded(a, Ui.SURFACE, 0, 6));
+        thumb.setBackground(Ui.glass(a, 10));
         thumb.setClipToOutline(true);
         ImageView img = new ImageView(a);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);

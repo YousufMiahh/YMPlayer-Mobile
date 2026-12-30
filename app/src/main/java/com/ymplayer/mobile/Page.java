@@ -12,6 +12,8 @@ abstract class Page {
     final Prefs prefs;
     final XtreamApi api;
     private View view;
+    /** Room at the end of every list for the bar that floats over it. */
+    static final int NAV_ROOM = 92;
 
     Page(MainActivity a) {
         this.a = a;
@@ -78,9 +80,7 @@ abstract class Page {
         t.setTypeface(Ui.semibold());
         int px = Ui.dp(a, 14), py = Ui.dp(a, 8);
         t.setPadding(px, py, px, py);
-        android.graphics.drawable.GradientDrawable g = Ui.rounded(a, 0, 0, 18);
-        g.setStroke(Ui.dp(a, 1), Ui.DARK ? 0x66EBEBF5 : 0x553C3C43);
-        Ui.ripple(t, g, 18);
+        Ui.ripple(t, Ui.glass(a, 18), 18);
         t.setMaxWidth((int) (a.getResources().getDisplayMetrics().widthPixels * 0.8f));
         return t;
     }

@@ -101,9 +101,16 @@ public final class Sheet {
         return show(a, title, subtitle, options, scrollTo, null);
     }
 
+    /** A menu for one thing: its picture and name at the top. */
+    static Sheet show(Activity a, Item about, String title, List<Option> options) {
+        Sheet s = new Sheet(a, title, null, options, 0, null, about);
+        OPEN.put(a, s);
+        return s;
+    }
+
     /** @param searchHint non-null adds a search box that filters the rows as you type. */
     public static Sheet show(Activity a, String title, String subtitle, List<Option> options, int scrollTo, String searchHint) {
-        Sheet s = new Sheet(a, title, subtitle, options, scrollTo, searchHint);
+        Sheet s = new Sheet(a, title, subtitle, options, scrollTo, searchHint, null);
         OPEN.put(a, s);
         return s;
     }
@@ -114,7 +121,7 @@ public final class Sheet {
     private int rowH, maxH;
     private boolean fixedHeight;
 
-    private Sheet(final Activity a, String title, String subtitle, final List<Option> options, int scrollTo, String searchHint) {
+    private Sheet(final Activity a, String title, String subtitle, final List<Option> options, int scrollTo, String searchHint, Item about) {
         this.a = a;
         ViewGroup content = a.findViewById(android.R.id.content);
         layer = new FrameLayout(a);
@@ -122,15 +129,15 @@ public final class Sheet {
         scrim.setBackgroundColor(0x99000000);
         scrim.setAlpha(0f);
         scrim.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
-        layer.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layer.setClipChildren(false);
+        FrameLayout.LayoutParams scl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        scl.bottomMargin = -content.getPaddingBottom(); // behind the phone's own buttons too
+        layer.addView(scrim, scl);
 
         panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(Ui.DARK ? 0xFF1C1C22 : 0xFFFFFFFF);
-        float r = Ui.dp(a, 18);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        panel.setBackground(bg);
+        panel.setBackground(Ui.sheet(a, 28));
+        panel.setClipToOutline(true);
         panel.setClickable(true);
         panel.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 12));
 
@@ -141,7 +148,8 @@ public final class Sheet {
         glp.bottomMargin = Ui.dp(a, 10);
         panel.addView(grip, glp);
 
-        if (title != null) {
+        if (about != null) panel.addView(header(about, title));
+        else if (title != null) {
             TextView t = Ui.oneLine(Ui.title(a, title, 18));
             t.setPadding(Ui.dp(a, 20), Ui.dp(a, 4), Ui.dp(a, 20), subtitle == null ? Ui.dp(a, 8) : 0);
             panel.addView(t);
@@ -167,8 +175,7 @@ public final class Sheet {
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, o.hasHeart ? 6 : 20), 0);
                 row.setMinimumHeight(Ui.dp(a, 50));
-                // Solid (the sheet's colour), so whatever a swipe reveals stays hidden until then
-                Ui.ripple(row, o.swipe == null ? null : new android.graphics.drawable.ColorDrawable(Ui.DARK ? 0xFF1C1C22 : 0xFFFFFFFF), 0);
+                Ui.ripple(row, null, 0);
                 row.setClickable(false);
                 TextView l = Ui.oneLine(Ui.medium(a, o.label, 16, o.destructive ? Ui.RED : o.inert ? Ui.TEXT2 : Ui.TEXT));
                 if (o.checked) l.setTypeface(Ui.bold());
@@ -256,7 +263,7 @@ public final class Sheet {
                                 return false;
                             }
                         }
-                        ((View) cell.getTag()).setTranslationX(Math.min(0, dx));
+                        slide((FrameLayout) cell, Math.min(0, dx));
                         return true;
                     }
                     case MotionEvent.ACTION_UP:
@@ -273,7 +280,7 @@ public final class Sheet {
                         float w = cell.getWidth(), at = row.getTranslationX();
                         final int p = pos;
                         if (at < -w * 0.4f || (vx < -1200 && at < -slop * 2)) {
-                            row.animate().translationX(-w).setDuration(160).withEndAction(new Runnable() {
+                            uncover((FrameLayout) cell, row.animate()).translationX(-w).setDuration(160).withEndAction(new Runnable() {
                                 public void run() {
                                     if (p >= visible.size()) return;
                                     Option o = visible.get(p);
@@ -286,7 +293,7 @@ public final class Sheet {
                             }).start();
                         } else {
                             final View under = ((FrameLayout) cell).getChildAt(0);
-                            row.animate().translationX(0).setDuration(220).setInterpolator(EASE).withEndAction(new Runnable() {
+                            uncover((FrameLayout) cell, row.animate()).translationX(0).setDuration(220).setInterpolator(EASE).withEndAction(new Runnable() {
                                 public void run() { under.setVisibility(View.INVISIBLE); }
                             }).start();
                         }
@@ -438,6 +445,9 @@ public final class Sheet {
             plp.width = maxW;
             plp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         }
+        int m = Ui.dp(a, 8);
+        plp.leftMargin = plp.rightMargin = m;
+        plp.bottomMargin = m;
         layer.addView(panel, plp);
         layer.setElevation(Ui.dp(a, 30));
         content.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -445,12 +455,56 @@ public final class Sheet {
         panel.setVisibility(View.INVISIBLE);
         panel.post(new Runnable() {
             public void run() {
-                panel.setTranslationY(panel.getHeight());
+                panel.setTranslationY(panel.getHeight() + Ui.dp(a, 8));
                 panel.setVisibility(View.VISIBLE);
                 panel.animate().translationY(0).setDuration(300).setInterpolator(EASE).start();
                 scrim.animate().alpha(1f).setDuration(250).start();
             }
         });
+    }
+
+    /** Moves a row aside: only the part it has left shows what the swipe does (the sheet is see-through). */
+    private static void slide(FrameLayout cell, float x) {
+        ((View) cell.getTag()).setTranslationX(x);
+        cell.getChildAt(0).setClipBounds(new android.graphics.Rect(Math.round(cell.getWidth() + x), 0, cell.getWidth(), cell.getHeight()));
+    }
+
+    private static android.view.ViewPropertyAnimator uncover(final FrameLayout cell, android.view.ViewPropertyAnimator p) {
+        return p.setUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator v) { slide(cell, ((View) cell.getTag()).getTranslationX()); }
+        });
+    }
+
+    /** What the menu is about: its picture, name and, for something you're part way through, how far. */
+    private View header(Item it, String title) {
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(Ui.dp(a, 20), Ui.dp(a, 2), Ui.dp(a, 20), Ui.dp(a, 12));
+        boolean live = Item.LIVE.equals(it.type), ep = Item.EPISODE.equals(it.type);
+        String url = ep && it.icon == null ? it.parentIcon : it.icon;
+        FrameLayout f = new FrameLayout(a);
+        f.setBackground(Ui.glass(a, 10));
+        f.setClipToOutline(true);
+        android.widget.ImageView i = new android.widget.ImageView(a);
+        i.setScaleType(live ? android.widget.ImageView.ScaleType.FIT_CENTER : android.widget.ImageView.ScaleType.CENTER_CROP);
+        if (live) { int p = Ui.dp(a, 6); i.setPadding(p, p, p, p); }
+        f.addView(i, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ImageLoader.load(i, url, it, 240, 240);
+        h.addView(f, new LinearLayout.LayoutParams(Ui.dp(a, live || ep ? 80 : 44), Ui.dp(a, live || ep ? 46 : 64)));
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(Ui.dp(a, 14), 0, 0, 0);
+        TextView t = Ui.lines(Ui.title(a, title, 17), 2);
+        words.addView(t);
+        Prefs p = new Prefs(a);
+        long at = p.position(it), dur = p.duration(it);
+        String sub = at > 0 && dur > 0 ? SeriesActivity.fmt(Math.max(0, dur - at)) + " left"
+                : live ? (it.num == null ? "Channel" : "Channel " + it.num) : ep ? "Episode" : Item.MOVIE.equals(it.type) ? "Film" : "Series";
+        TextView st = Ui.oneLine(Ui.text(a, sub, 13, Ui.TEXT2));
+        st.setPadding(0, Ui.dp(a, 4), 0, 0);
+        words.addView(st);
+        h.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return h;
     }
 
     private final Spring drag = new Spring(new Spring.Value() {
@@ -476,7 +530,7 @@ public final class Sheet {
         if (closing) return;
         closing = true;
         if (OPEN.get(a) == this) OPEN.remove(a);
-        drag.to(panel.getHeight(), Math.max(velocity, 0), 1f, 0.3f, new Runnable() {
+        drag.to(panel.getHeight() + Ui.dp(a, 8), Math.max(velocity, 0), 1f, 0.3f, new Runnable() {
             public void run() {
                 ViewGroup p = (ViewGroup) layer.getParent();
                 if (p != null) p.removeView(layer);
@@ -504,7 +558,7 @@ public final class Sheet {
         drag.stop();
         if (OPEN.get(a) == this) OPEN.remove(a);
         scrim.animate().alpha(0f).setDuration(200).start();
-        panel.animate().translationY(panel.getHeight()).setDuration(220).setInterpolator(EASE).withEndAction(new Runnable() {
+        panel.animate().translationY(panel.getHeight() + Ui.dp(a, 8)).setDuration(220).setInterpolator(EASE).withEndAction(new Runnable() {
             public void run() {
                 ViewGroup p = (ViewGroup) layer.getParent();
                 if (p != null) p.removeView(layer);
