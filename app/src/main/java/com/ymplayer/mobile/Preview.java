@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 /**
- * A muted preview playing behind a page (Netflix-style): a film or episode from where you
+ * A preview (muted, or with sound: Settings) playing behind a page (Netflix-style): a film or episode from where you
  * left it, or a highlighted card on Home. The picture underneath (the artwork) fades away
  * once the video has started, and comes back when it stops.
  */
@@ -68,7 +68,7 @@ final class Preview implements Engine.Listener {
             }
             item = it;
             playing = true;
-            engine.setVolume(0f);
+            engine.setVolume(prefs.homePreviews() == 2 ? 1f : 0f);
             engine.load(api.playUrl(it, prefs.liveFormat()), Math.max(0, startMs));
         } catch (Throwable t) {
             stop();
@@ -78,7 +78,10 @@ final class Preview implements Engine.Listener {
     void stop() {
         playing = false;
         item = null;
-        if (engine != null) engine.stopPlayback();
+        if (engine != null) {
+            engine.setVolume(0f); // quiet at once: stopping can take a moment
+            engine.stopPlayback();
+        }
         if (cover != null) {
             cover.animate().cancel();
             cover.animate().alpha(1f).setDuration(300).start();

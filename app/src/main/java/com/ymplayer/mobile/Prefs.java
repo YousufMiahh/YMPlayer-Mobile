@@ -246,7 +246,8 @@ public class Prefs {
     public boolean syncEnabled() { return sp.getBoolean("cloud_sync", true); }
     public void setSyncEnabled(boolean b) { sp.edit().putBoolean("cloud_sync", b).apply(); }
 
-    public int homePreviews() { return sp.getInt("home_previews", 1); }
+    /** Film / series previews: 0 off, 1 on (muted), 2 on with sound. */
+    public int homePreviews() { return Math.max(0, Math.min(2, sp.getInt("home_previews", 1))); }
     public void setHomePreviews(int m) { sp.edit().putInt("home_previews", m).apply(); }
 
     /** "Don't recommend based on this": films / series kept out of Because you watched. */
