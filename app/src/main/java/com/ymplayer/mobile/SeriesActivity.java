@@ -86,6 +86,7 @@ public class SeriesActivity extends Activity {
         meta = Ui.lines(Ui.medium(this, series.info == null ? "" : series.info, 13, Ui.TEXT2), 2);
         meta.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 14));
         epLabel = Ui.oneLine(Ui.medium(this, "", 13, Ui.TEXT2));
+        epLabel.setPadding(0, Ui.dp(this, 12), 0, 0);
         epLabel.setVisibility(View.GONE);
         plot = Ui.lines(Ui.text(this, series.plot == null ? "" : series.plot, 14, Ui.TEXT), 6);
         plot.setLineSpacing(0, 1.3f);

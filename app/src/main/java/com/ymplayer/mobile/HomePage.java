@@ -114,7 +114,11 @@ class HomePage extends Page {
         buildLocalRows();
         startLibrary();
         showCrashNotice();
-        return scroll;
+        FrameLayout page = new FrameLayout(a);
+        page.setClipChildren(false);
+        page.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Ui.statusShade(scroll, page);
+        return page;
     }
 
     @Override

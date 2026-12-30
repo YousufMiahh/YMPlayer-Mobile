@@ -68,7 +68,10 @@ public class SettingsActivity extends Activity {
         lp.bottomMargin = Ui.dp(this, 40);
         col.addView(list, lp);
         scroll.addView(col);
-        setContentView(scroll);
+        android.widget.FrameLayout page = new android.widget.FrameLayout(this);
+        page.addView(scroll, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Ui.statusShade(scroll, page);
+        setContentView(page);
         build();
         loadStatus();
     }

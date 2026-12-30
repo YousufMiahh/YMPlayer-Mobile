@@ -147,13 +147,37 @@ public final class Ui {
         w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(BG);
-        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+        // The glow carries on under the buttons (or the gesture line) at the bottom, and the page stops above them
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+        final android.view.ViewGroup content = a.findViewById(android.R.id.content);
+        content.setClipToPadding(false);
+        content.setClipChildren(false);
+        content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+                v.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
+                return in;
+            }
+        });
+        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
         if (!DARK) {
             flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             if (android.os.Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         }
         w.getDecorView().setSystemUiVisibility(flags);
+    }
+
+    /** Darkens (or lightens) behind the clock once the page has scrolled under it, so both can be read. */
+    static void statusShade(final android.widget.ScrollView scroll, android.view.ViewGroup over) {
+        final Context c = over.getContext();
+        final View shade = new View(c);
+        int bg = BG & 0xFFFFFF;
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6000000 | bg, 0xB3000000 | bg, bg}));
+        shade.setAlpha(0f);
+        over.addView(shade, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, statusBar(c) + dp(c, 22), Gravity.TOP));
+        scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            public void onScrollChange(View v, int x, int y, int ox, int oy) { shade.setAlpha(Math.min(1f, y / (float) dp(c, 48))); }
+        });
     }
 
     public static GradientDrawable rounded(Context c, int fill, int stroke, float radiusDp) {

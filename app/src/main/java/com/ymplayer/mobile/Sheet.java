@@ -129,7 +129,10 @@ public final class Sheet {
         scrim.setBackgroundColor(0x99000000);
         scrim.setAlpha(0f);
         scrim.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(); } });
-        layer.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layer.setClipChildren(false);
+        FrameLayout.LayoutParams scl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        scl.bottomMargin = -content.getPaddingBottom(); // behind the phone's own buttons too
+        layer.addView(scrim, scl);
 
         panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
