@@ -173,7 +173,7 @@ class DownloadsPage extends Page {
             TextView series = Ui.oneLine(Ui.medium(a, it.parentName, 12, Ui.TEXT2));
             texts.addView(series);
         }
-        TextView name = Ui.lines(Ui.medium(a, ep && it.num != null ? it.num + ". " + it.name : it.name, 14, Ui.TEXT), 2);
+        TextView name = Ui.lines(Ui.medium(a, ep ? Episodes.listed(it) : it.name, 14, Ui.TEXT), 2);
         texts.addView(name);
         r.status = Ui.oneLine(Ui.text(a, "", 12, Ui.TEXT2));
         r.status.setPadding(0, Ui.dp(a, 4), 0, 0);

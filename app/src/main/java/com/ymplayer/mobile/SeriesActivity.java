@@ -199,8 +199,9 @@ public class SeriesActivity extends Activity {
                 : DetailUi.secondary(this, "Audio & Subtitles", new View.OnClickListener() {
                     public void onClick(View v) { DetailUi.audioSubtitles(SeriesActivity.this, prefs); }
                 }), DetailUi.fullWidth(this, 10));
+        for (Map.Entry<Integer, List<Item>> x : seasons.entrySet()) if (x.getValue().contains(target)) { fillSeason(x.getKey()); break; }
         if (target != null) {
-            epLabel.setText(name + "  ·  " + target.name);
+            epLabel.setText(Episodes.unnamed(target) ? name : name + "  ·  " + target.name);
             epLabel.setVisibility(View.VISIBLE);
             if (target.plot != null) plot.setText(target.plot);
         }
@@ -487,9 +488,8 @@ public class SeriesActivity extends Activity {
             int season = e.has("season") ? e.optInt("season", fallbackSeason) : fallbackSeason;
             Item it = new Item(Item.EPISODE, e.optString("id"), "");
             String num = MovieActivity.str(e, "episode_num", String.valueOf(i + 1));
-            String t = MovieActivity.str(e, "title", series.name);
             it.num = num;
-            it.name = t;
+            it.name = Episodes.title(MovieActivity.str(e, "title", null), num, series.name);
             it.ext = MovieActivity.str(e, "container_extension", "mp4");
             it.parentId = series.id;
             it.parentName = series.name;
@@ -519,6 +519,7 @@ public class SeriesActivity extends Activity {
         activeSeason = key;
         buildSeasonBar();
         buildEpisodes();
+        fillSeason(key);
         Async.MAIN.removeCallbacks(dlTick);
         Async.MAIN.post(dlTick);
         if (changed) {
@@ -527,6 +528,28 @@ public class SeriesActivity extends Activity {
             episodeRow.animate().alpha(1f).translationY(0).setDuration(260)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         }
+    }
+
+    private final java.util.Set<Integer> asked = new java.util.HashSet<>();
+
+    /** Many providers send no episode summaries (or names, or pictures): those come from TMDB. */
+    private void fillSeason(final int key) {
+        final List<Item> eps = seasons.get(key);
+        if (eps == null || !asked.add(key)) return;
+        final String name = series.name, known = seriesTmdb != null ? seriesTmdb : series.tmdb;
+        Async.run(new Async.Work<java.util.Map<Integer, Tmdb.Ep>>() {
+            public java.util.Map<Integer, Tmdb.Ep> run() throws Exception {
+                return Tmdb.season(getApplicationContext(), Tmdb.findId(getApplicationContext(), Tmdb.TV, name, known), key);
+            }
+        }, new Async.Done<java.util.Map<Integer, Tmdb.Ep>>() {
+            public void done(java.util.Map<Integer, Tmdb.Ep> r, Exception e) {
+                if (isFinishing()) return;
+                if (r == null) { asked.remove(key); return; } // couldn't be reached: next time you come to it
+                if (!Episodes.fill(eps, r)) return;
+                if (key == activeSeason) buildEpisodes();
+                if (heroTarget != null && eps.contains(heroTarget)) buildButtons();
+            }
+        });
     }
 
     /** Netflix-style episode list: thumbnail, title and time on one line, the plot underneath. */
@@ -568,7 +591,7 @@ public class SeriesActivity extends Activity {
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(Ui.dp(this, 12), 0, 0, 0);
-            TextView t = Ui.lines(Ui.medium(this, ep.num + ". " + ep.name, 14, Ui.TEXT), 2);
+            TextView t = Ui.lines(Ui.medium(this, Episodes.listed(ep), 14, Ui.TEXT), 2);
             texts.addView(t);
             if (NewEpisodes.is(prefs, ep)) {
                 LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -1,7 +1,3 @@
-- A new look throughout: glass panels and buttons over the colours of what you're on, and a bar along the bottom that floats over the page.
-- New Episode: a red badge on your series when one arrives, on Home, in Series, in Search and on the episode itself. If you were caught up, it goes into Continue Watching ready to play.
-- Search is much quicker: results come up as you type, and the pictures with them.
-- Settings: grouped, with switches for things that are on or off, and a line on what each one does.
-- The next-episode card shows its picture, its name and the countdown.
-- Press and hold something: the menu shows its picture and how much is left.
-- More films and series get their pictures and logos, even when your provider puts tags in front of the name.
+- Episodes say what they're about, with their own names and pictures, even when your provider doesn't send them.
+- Episode names are tidier: no more "Episode 5 · Episode 5".
+- Episodes you started on the Mac show their number again.

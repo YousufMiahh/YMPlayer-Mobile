@@ -185,7 +185,7 @@ public final class Downloads {
         String name = (it.type + "_" + it.id).replaceAll("[^A-Za-z0-9_]", "_") + "." + ext;
         String url = api.playUrl(it, "ts");
         String title = Item.EPISODE.equals(it.type) && it.parentName != null
-                ? it.parentName + " · E" + it.num + " " + it.name : it.name;
+                ? it.parentName + " · " + (Episodes.unnamed(it) || it.num == null ? it.name : "E" + it.num + " " + it.name) : it.name;
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url))
                 .setTitle(title)
                 .setDescription("YM Player")

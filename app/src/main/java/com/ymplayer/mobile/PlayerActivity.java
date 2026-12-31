@@ -537,7 +537,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
                     final int idx = i;
                     boolean playing = ep.key().equals(cur.key());
                     if (playing) at = i;
-                    String label = (ep.season >= 0 ? "S" + ep.season + " " : "") + "E" + ep.num + "  ·  " + ep.name
+                    String label = (ep.season >= 0 ? "S" + ep.season + " " : "") + (ep.num == null ? ep.name : "E" + ep.num + (Episodes.unnamed(ep) ? "" : "  ·  " + ep.name))
                             + (prefs.isWatched(ep) && !playing ? "   ✓" : "");
                     o.add(new Sheet.Option(label, playing, new Runnable() {
                         public void run() {
@@ -1619,7 +1619,7 @@ public class PlayerActivity extends Activity implements Engine.Listener {
             showEpg();
         } else {
             title.setText(it.name);
-            subtitle.setText(Item.EPISODE.equals(it.type) ? XtreamApi.joinNonEmpty(it.parentName, "Episode " + it.num) : "");
+            subtitle.setText(Item.EPISODE.equals(it.type) ? XtreamApi.joinNonEmpty(it.parentName, it.num == null ? null : "Episode " + it.num) : "");
         }
         subtitle.setVisibility(subtitle.getText().length() == 0 ? View.GONE : View.VISIBLE);
         buildActions();
