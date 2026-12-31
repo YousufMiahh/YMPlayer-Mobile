@@ -244,7 +244,7 @@ public final class Cards {
                 }
             }
             String name = it.name;
-            if (Item.EPISODE.equals(it.type) && it.num != null) name = "E" + it.num + " · " + it.name;
+            if (Item.EPISODE.equals(it.type) && it.num != null && !Episodes.unnamed(it)) name = "E" + it.num + " · " + it.name;
             // Every card gets its name underneath: not all artwork has the title on it
             LinearLayout card = card(c, shape, img, name, sub, progress, it.rank > 0 ? it.rank : rank, 0, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
@@ -300,7 +300,7 @@ public final class Cards {
                 box.addView(row);
             }
             final Item it = items.get(i);
-            String name = Item.EPISODE.equals(it.type) && it.num != null ? "E" + it.num + " · " + it.name : it.name;
+            String name = Item.EPISODE.equals(it.type) && it.num != null && !Episodes.unnamed(it) ? "E" + it.num + " · " + it.name : it.name;
             LinearLayout card = card(c, shape, it.icon, name, null, 0, 0, cardW, true, it);
             if (prefs != null && prefs.isWatched(it)) markWatched(card);
             if (prefs != null && NewEpisodes.has(prefs, it)) markNew(card, shape == Shape.LANDSCAPE);
